@@ -6,7 +6,8 @@ use the TWRP version string. Published builds:
 
 ## v3.7.1_12-poett (T3u) - 2026-12-05
 
-First public release.
+First public release:
+[v3.7.1_12-poett](https://github.com/xPutraGm/twrp_advan_xtab_8004/releases/tag/v3.7.1_12-poett).
 
 ### Recovery
 
