@@ -11,6 +11,8 @@ The recovery is a **vendor_boot v4** image. Stock Android keeps `boot_a`; TWRP
 is written to `vendor_boot_a` and selected through the BCB (`misc` partition).
 TWRP clears the BCB at startup, so the next reboot returns to Android.
 
+![TWRP 3.7.1_12-poett on the ADVAN XTAB 8004](docs/img/twrp-header.png)
+
 ```
 TWRP version : 3.7.1_12-poett        (TW_DEVICE_VERSION := poett)
 Build target : twrp_ums312_2h10-eng
@@ -25,6 +27,7 @@ Grab the latest image from
 | Asset | Size | md5 |
 |---|---|---|
 | `twrp-3.7.1_12-poett-ums312_2h10.img` | 27,996,160 B | `56134477a8d85f8d3023260a51ed32c0` |
+| `twrp-3.7.1_12-poett-ums312_2h10.img.md5` | 71 B | md5 sidecar for the image |
 | `misc_recovery.img` (BCB helper) | 4,096 B | `fbe5ee289dddfc4f0f8155a6429f2239` |
 
 ### Install

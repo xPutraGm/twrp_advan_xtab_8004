@@ -1,9 +1,10 @@
 # Changelog
 
 All notable changes to this port. Builds are tagged `t3*` internally; releases
-use the TWRP version string.
+use the TWRP version string. Published builds:
+<https://github.com/xPutraGm/twrp_advan_xtab_8004/releases>.
 
-## v3.7.1_12-poett (T3u) — 2026-12-05
+## v3.7.1_12-poett (T3u) - 2026-12-05
 
 First public release.
 
@@ -43,4 +44,4 @@ and large writes to exFAT SD cards through FUSE are suspect. See
 | T3s | end-to-end decrypt working, repeatable cold boots |
 | T3r | `system/vold` metadata patch and per-step logging |
 | T3q | crypto HALs injected, first bootable vendor_boot ramdisk |
-| T3v | forked `Decrypt_User(0, "!")` CE unlock — built, not flashed |
+| T3v | forked `Decrypt_User(0, "!")` CE unlock - built, not flashed |
