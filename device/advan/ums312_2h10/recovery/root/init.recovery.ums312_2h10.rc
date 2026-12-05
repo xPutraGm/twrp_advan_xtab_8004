@@ -1,0 +1,60 @@
+# Unisoc ums312_2h10 recovery init for TWRP.
+#
+# Imported by TWRP's init.rc via "import /init.recovery.${ro.hardware}.rc".
+# ro.hardware is ums312_2h10 (androidboot.hardware), verified on device.
+
+on early-init
+    # Recovery only: run permissive so Unisoc vendor nodes/services defined in
+    # init.recovery.common.rc are usable with TWRP's minimal sepolicy.
+    # This file is only parsed in recovery mode (TWRP init.rc lives in the
+    # ramdisk); normal Android boot uses the real /system/etc/init/hw/init.rc.
+    write /sys/fs/selinux/enforce 0
+
+# Stock Unisoc recovery rc: configfs USB gadget g1 (1782:4d00),
+# sys.usb.configfs 1 at "on boot", eMMC force_ro, charger sysfs, /data dirs.
+# TWRP's own "sys.usb.config=adb && ffs.ready=1 && configfs=1" trigger then
+# sets idProduct 0xD001 and binds the UDC -> host sees 1782:D001.
+import /init.recovery.common.rc
+
+# --- Keymint / Trusty / Gatekeeper HALs for /data decryption ---------------
+# The binaries are vendor prebuilts copied into the ramdisk at /system/bin/hw.
+# Their .so closure lives in /system/lib64/crypto, NOT /system/lib64: TWRP's
+# own Android-12 keystore2 links libkeymint/libcppbor, and the device libs are
+# Android 13 builds.  Keeping them in a private directory and putting it first
+# on LD_LIBRARY_PATH gives each HAL its own ABI without touching TWRP's stack.
+#
+# Start order matters: the keymint HAL reaches the Trusty IPC device through
+# vendor.sprd.hardware.trusty-service, so that service must be up first.
+# keystore2 is started later by keystore2.rc on "late-init".
+
+service vendor.trusty /system/bin/hw/vendor.sprd.hardware.trusty-service
+    class core
+    user system
+    group system
+    seclabel u:r:recovery:s0
+    setenv LD_LIBRARY_PATH /system/lib64/crypto:/system/lib64
+
+service vendor.keymint /system/bin/hw/android.hardware.security.keymint@2.0-unisoc.service.trusty
+    class core
+    user system
+    group system drmrpc
+    seclabel u:r:recovery:s0
+    setenv LD_LIBRARY_PATH /system/lib64/crypto:/system/lib64
+
+service vendor.gatekeeper /system/bin/hw/android.hardware.gatekeeper@1.0-service.trusty
+    class core
+    user system
+    group system
+    seclabel u:r:recovery:s0
+    setenv LD_LIBRARY_PATH /system/lib64/crypto:/system/lib64
+
+on init
+    # Trusty IPC node: make sure it is reachable by the system user before the
+    # services start.  Missing node is not fatal - the services retry.
+    chown system system /dev/trusty-ipc-dev0
+    chmod 0660 /dev/trusty-ipc-dev0
+    start vendor.trusty
+
+on property:init.svc.vendor.trusty=running
+    start vendor.keymint
+    start vendor.gatekeeper

@@ -1,0 +1,4 @@
+# TWRP recovery: logd is not built into this ramdisk (no /system/bin/logd),
+# so this file exists only to satisfy "import /init.recovery.logd.rc" in
+# bootable/recovery/etc/init.rc. A missing import aborts the whole init.rc
+# parse, which leaves init with zero actions and zero services.

@@ -1,0 +1,140 @@
+--- a/bootable/recovery/partitionmanager.cpp
++++ b/bootable/recovery/partitionmanager.cpp
+@@ -596,29 +596,124 @@
+ 			Set_Crypto_Type("file");
+ #ifdef TW_INCLUDE_FBE_METADATA_DECRYPT
+ #ifdef USE_FSCRYPT
+-			if (android::vold::fscrypt_mount_metadata_encrypted(Decrypt_Data->Actual_Block_Device, Decrypt_Data->Mount_Point, false, false, Decrypt_Data->Current_File_System, TWFunc::Path_Exists(additional_fstab) ? additional_fstab : "")) {
+-				std::string crypto_blkdev = android::base::GetProperty("ro.crypto.fs_crypto_blkdev", "error");
++			// v4: metadata decrypt with dm wait + direct mount, no prop/symlink dependency.
++			auto t3r_log = [](const std::string& m) {
++				int lfd = open("/tmp/t3r_dbg.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
++				if (lfd >= 0) { write(lfd, m.c_str(), m.size()); close(lfd); }
++			};
++			auto t3r_dm_path = [](const std::string& want) -> std::string {
++				for (int di = 0; di < 64; di++) {
++					std::string np = "/sys/block/dm-" + std::to_string(di) + "/dm/name";
++					int nfd = open(np.c_str(), O_RDONLY);
++					if (nfd < 0) continue;
++					char nb[128] = {0};
++					ssize_t nr = read(nfd, nb, sizeof(nb) - 1);
++					close(nfd);
++					if (nr <= 0) continue;
++					std::string dn(nb, (size_t)nr);
++					while (!dn.empty() && (dn.back() == '\n' || dn.back() == '\r' || dn.back() == ' ')) dn.pop_back();
++					if (dn == want) return "/dev/block/dm-" + std::to_string(di);
++				}
++				return "";
++			};
++			t3r_log("v4: enter metadata decrypt\n");
++			bool meta_ok = android::vold::fscrypt_mount_metadata_encrypted(Decrypt_Data->Actual_Block_Device, Decrypt_Data->Mount_Point, false, false, Decrypt_Data->Current_File_System, TWFunc::Path_Exists(additional_fstab) ? additional_fstab : "");
++			t3r_log(std::string("v4: fscrypt_ok=") + (meta_ok ? "1" : "0") + " prop=[" + android::base::GetProperty("ro.crypto.fs_crypto_blkdev", "") + "] mapper=" + std::to_string((int)TWFunc::Path_Exists("/dev/block/mapper/userdata")) + "\n");
++			std::string crypto_blkdev = android::base::GetProperty("ro.crypto.fs_crypto_blkdev", "");
++			if (crypto_blkdev.empty() || access(crypto_blkdev.c_str(), F_OK) != 0) {
++				if (!crypto_blkdev.empty()) t3r_log("v4: prop path unusable: " + crypto_blkdev + "\n");
++				for (int tries = 0; tries < 60; tries++) {
++					std::string dm_path = t3r_dm_path("userdata");
++					if (!dm_path.empty() && access(dm_path.c_str(), F_OK) == 0) { crypto_blkdev = dm_path; break; }
++					if (tries == 0) t3r_log("v4: waiting for dm userdata node...\n");
++					usleep(100000);
++				}
++			}
++			t3r_log("v4: crypto_blkdev=[" + crypto_blkdev + "]\n");
++			if (!crypto_blkdev.empty()) {
+ 				Decrypt_Data->Decrypted_Block_Device = crypto_blkdev;
+-				LOGINFO("Successfully decrypted metadata encrypted data partition with new block device: '%s'\n", crypto_blkdev.c_str());
+-#endif
+ 				Decrypt_Data->Is_Decrypted = true; // Needed to make the mount function work correctly
+-				int retry_count = 10;
+-				while (!Decrypt_Data->Mount(false) && --retry_count)
+-					usleep(500);
+-				if (Decrypt_Data->Mount(false)) {
+-					if (!Decrypt_Data->Decrypt_FBE_DE()) {
+-						LOGERR("Unable to decrypt FBE device\n");
+-					}
++				bool tw_mounted = Decrypt_Data->Is_Mounted();
++				if (!tw_mounted) {
++					int mrc = mount(crypto_blkdev.c_str(), Decrypt_Data->Mount_Point.c_str(), Decrypt_Data->Current_File_System.c_str(), MS_NOSUID | MS_NODEV, NULL);
++					int merr = errno;
++					t3r_log("v4: raw mount rc=" + std::to_string(mrc) + " errno=" + std::to_string(merr) + " fs=" + Decrypt_Data->Current_File_System + "\n");
++					tw_mounted = (mrc == 0) || Decrypt_Data->Is_Mounted();
++				}
++				if (!tw_mounted) {
++					int retry_count = 10;
++					while (!(tw_mounted = Decrypt_Data->Mount(false)) && --retry_count) usleep(500);
++					t3r_log(std::string("v4: TWPartition::Mount => ") + std::to_string((int)tw_mounted) + "\n");
++				}
++				if (!tw_mounted && TWFunc::Path_Exists("/dev/block/mapper/userdata")) {
++					int mrc2 = mount("/dev/block/mapper/userdata", Decrypt_Data->Mount_Point.c_str(), "f2fs", MS_NOSUID | MS_NODEV, NULL);
++					int merr2 = errno;
++					t3r_log("v4: retry mount mapper rc=" + std::to_string(mrc2) + " errno=" + std::to_string(merr2) + "\n");
++					tw_mounted = (mrc2 == 0) || Decrypt_Data->Is_Mounted();
++				}
++				if (tw_mounted) {
++					android::base::SetProperty("ro.crypto.fs_crypto_blkdev", crypto_blkdev);
++					android::base::SetProperty("ro.crypto.metadata.enabled", "true");
++					bool fbe_ok = Decrypt_Data->Decrypt_FBE_DE();
++					t3r_log(std::string("v4: mounted; FBE=") + (fbe_ok ? "1" : "0") + "\n");
+ 
++					// Metadata-encrypted /data is file based encryption even when
++					// the synthetic-password unlock cannot run inside recovery.
++					DataManager::SetValue(TW_IS_FBE, 1);
++					DataManager::SetValue(TW_IS_DECRYPTED, 1);
++					// TWRP's own decrypt path repoints storage to /data/media/0
++					// and bind mounts it on /sdcard. The direct mount below
++					// bypasses that, leaving /sdcard as an empty rootfs dir and
++					// making "Internal Storage" point at /data/media, so
++					// replicate the post-decrypt storage setup here.
++					if (Decrypt_Data->Has_Data_Media && TWFunc::Path_Exists("/data/media/0"))
++						Decrypt_Data->Storage_Path = "/data/media/0";
++					else
++						Decrypt_Data->Storage_Path = "/data/media";
++					Decrypt_Data->Symlink_Path = Decrypt_Data->Storage_Path;
++					DataManager::SetValue("tw_storage_path", Decrypt_Data->Symlink_Path);
++					DataManager::SetValue("tw_settings_path", TW_STORAGE_PATH);
++					DataManager::SetValue(TW_INTERNAL_PATH, Decrypt_Data->Storage_Path);
++					if (Decrypt_Data->Bind_Mount(false))
++						t3r_log("v4: /sdcard -> " + Decrypt_Data->Storage_Path + "\n");
++					else
++						t3r_log("v4: bind /sdcard FAILED\n");
++					// Install the user 0 CE key so /data/media shows real file
++					// names and can be written (the DE mount alone leaves it
++					// locked, so writes fail with ENOKEY). A failure inside
++					// vold's keystore handling aborts the process, hence the
++					// child; on this kernel the key goes to the filesystem
++					// keyring and is therefore visible to the parent too.
++					pid_t ce_pid = fork();
++					if (ce_pid == 0) {
++						bool ce_ok = android::keystore::Decrypt_User(0, "!");
++						fflush(stdout);
++						t3r_log(std::string("v4: ce unlock rc=") + (ce_ok ? "ok\n" : "fail\n"));
++						_exit(ce_ok ? 0 : 1);
++					} else if (ce_pid > 0) {
++						int ce_status = 0;
++						if (TWFunc::Wait_For_Child_Timeout(ce_pid, &ce_status, "FBE-decrypt", 30))
++							t3r_log("v4: ce unlock failed/timed out\n");
++						else
++							t3r_log("v4: ce unlock succeeded\n");
++					} else {
++						t3r_log("v4: ce unlock fork failed\n");
++					}
++					// The FDE fallback below cannot work once the metadata key
++					// already mounted /data; keep the adopted-storage step and
++					// stop here.
++					Decrypt_Adopted();
++					return;
+ 				} else {
+-					LOGINFO("Failed to mount data after metadata decrypt\n");
++					t3r_log("v4: still not mounted\n");
+ 				}
+ 			} else {
+-				LOGINFO("Unable to decrypt metadata encryption\n");
++				t3r_log("v4: no dm userdata found\n");
+ 			}
+ #else
+ 			LOGERR("Metadata FBE decrypt support not present in this TWRP\n");
+ #endif
++#endif
+ 		}
+ 		if (Decrypt_Data->Is_FBE) {
+ 			if (DataManager::GetIntValue(TW_CRYPTO_PWTYPE) == 0) {

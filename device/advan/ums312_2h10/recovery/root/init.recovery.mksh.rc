@@ -1,0 +1,4 @@
+# TWRP recovery: mksh is not built into this ramdisk (sh is toybox).
+# Present only so "import /init.recovery.mksh.rc" in init.rc succeeds.
+on init
+    export ENV /etc/mkshrc

@@ -1,0 +1,81 @@
+--- a/system/vold/MetadataCrypt.cpp
++++ b/system/vold/MetadataCrypt.cpp
+@@ -23,6 +23,7 @@
+ #include <sys/param.h>
+ #include <sys/stat.h>
+ #include <sys/types.h>
++#include <unistd.h>
+ 
+ #include <android-base/logging.h>
+ #include <android-base/properties.h>
+@@ -80,7 +81,7 @@
+     return KeyGeneration{options.cipher.get_keysize(), true, options.use_hw_wrapped_key};
+ }
+ 
+-static bool mount_via_fs_mgr(const char* mount_point, const char* blk_device) {
++[[maybe_unused]] static bool mount_via_fs_mgr(const char* mount_point, const char* blk_device) {
+     // fs_mgr_do_mount runs fsck. Use setexeccon to run trusted
+     // partitions in the fsck domain.
+     if (setexeccon(android::vold::sFsckContext)) {
+@@ -214,6 +215,11 @@
+ bool fscrypt_mount_metadata_encrypted(const std::string& blk_device, const std::string& mount_point,
+                                       bool needs_encrypt, bool should_format,
+                                       const std::string& fs_type, std::string fstab_path) {
++    auto t3r_log = [](const std::string& m) {
++        int lfd = open("/tmp/t3r_dbg.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
++        if (lfd >= 0) { write(lfd, m.c_str(), m.size()); close(lfd); }
++    };
++    t3r_log("mc: enter\n");
+     LOG(INFO) << "fscrypt_mount_metadata_encrypted: " << mount_point
+                << " encrypt: " << needs_encrypt << " format: " << should_format << " with "
+                << fs_type;
+@@ -228,6 +234,7 @@
+             PLOG(ERROR) << "Failed to open " << fstab_path << " Fstab ";
+             return false;
+         }
++        t3r_log("mc: fstab loaded\n");
+     } else {
+         if (fstab_default.empty()) {
+             if (!ReadDefaultFstab(&fstab_default)) {
+@@ -242,6 +249,7 @@
+         LOG(ERROR) << "Failed to get data_rec for " << mount_point;
+         return false;
+     }
++    t3r_log("mc: data_rec found\n");
+ 
+     unsigned int options_format_version = 1;
+     {
+@@ -279,11 +287,13 @@
+     auto gen = needs_encrypt ? makeGen(options) : neverGen();
+     KeyBuffer key;
+     if (!read_key(data_rec->metadata_key_dir, gen, &key)) return false;
++    t3r_log("mc: key read\n");
+ 
+     std::string crypto_blkdev;
+     uint64_t nr_sec;
+     if (!create_crypto_blk_dev(kDmNameUserdata, blk_device, key, options, &crypto_blkdev, &nr_sec))
+         return false;
++    t3r_log("mc: dm created " + crypto_blkdev + " sectors=" + std::to_string(nr_sec) + "\n");
+ 
+     if (needs_encrypt) {
+         if (should_format) {
+@@ -305,13 +315,14 @@
+     }
+ 
+     LOG(INFO) << "Mounting metadata-encrypted filesystem:" << mount_point;
+-    mount_via_fs_mgr(mount_point.c_str(), crypto_blkdev.c_str());
+-    android::base::SetProperty("ro.crypto.fs_crypto_blkdev", crypto_blkdev);
++    t3r_log("mc: skipping mount_via_fs_mgr (TWRP mounts directly)\n");
++    bool t3r_sp1 = android::base::SetProperty("ro.crypto.fs_crypto_blkdev", crypto_blkdev);
++    t3r_log(std::string("mc: setprop fs_crypto=") + (t3r_sp1 ? "1" : "0") + "\n");
+ 
+     // Record that there's at least one fstab entry with metadata encryption
+-    if (!android::base::SetProperty("ro.crypto.metadata.enabled", "true")) {
+-        LOG(WARNING) << "failed to set ro.crypto.metadata.enabled";  // This isn't fatal
+-    }
++    bool t3r_sp2 = android::base::SetProperty("ro.crypto.metadata.enabled", "true");
++    t3r_log(std::string("mc: setprop metadata.enabled=") + (t3r_sp2 ? "1" : "0") + "\n");
++    t3r_log("mc: done\n");
+     return true;
+ }
+ 

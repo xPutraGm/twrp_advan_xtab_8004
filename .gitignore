@@ -1,0 +1,18 @@
+# local editor / OS noise
+*.bak
+*.bak.*
+*.orig
+*.rej
+*~
+.DS_Store
+Thumbs.db
+
+# build artifacts
+out/
+*.log
+__pycache__/
+*.pyc
+
+# temporary flash staging
+staging/
+*.tmp
