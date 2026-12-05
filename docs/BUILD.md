@@ -97,8 +97,14 @@ fresh binary, and calls `mkbootimg` with the parameters this device needs:
 - `--tags_offset 0x00000100 --dtb_offset 0x1f00000`
 
 ```
-python3 tools/mk_vendor_boot.py
+python3 tools/mk_vendor_boot.py \
+    --ramdisk images/twrp_ramdisk_t3q.gz \
+    --recovery out/target/product/ums312_2h10/recovery/root/system/bin/recovery \
+    --dtb images/dtb.bin \
+    --out vendor_boot.img
 ```
 
-Produces `vendor_boot_t3v.img` (~27 MB). Adjust the paths at the top of the
-script if your tree layout differs.
+`--mkbootimg` defaults to `/build/twrp/system/tools/mkbootimg/mkbootimg.py`;
+point it at your own tree if it lives elsewhere. The script prints the md5 of
+the old and new `recovery` binary, warns if they are identical (the build did
+not run), then writes `vendor_boot.img` and prints its size and md5.

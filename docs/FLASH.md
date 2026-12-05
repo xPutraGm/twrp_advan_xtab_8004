@@ -3,7 +3,6 @@
 **Do not use WSL for the SPRD USB port.** All flashing is done from native
 Windows with `adb` / `fastboot` / `spd_dump.exe`.
 
-
 ## Partitions and dual boot
 
 ```
@@ -33,7 +32,7 @@ startup, so the next reboot returns to Android.
 `tools/flash.ps1`:
 
 ```
-powershell -ExecutionPolicy Bypass -File flash.ps1 -Img D:\unisoc\vendor_boot_t3u.img
+powershell -ExecutionPolicy Bypass -File tools\flash.ps1 -Img .\twrp-3.7.1_12-poett-ums312_2h10.img
 ```
 
 It will:
@@ -51,7 +50,7 @@ locked, and not `/external_sd` until the FUSE write issue is understood.
 ## Manual equivalent
 
 ```
-adb push vendor_boot_t3u.img /tmp/vb.img
+adb push twrp-3.7.1_12-poett-ums312_2h10.img /tmp/vb.img
 adb exec-out "md5sum /tmp/vb.img"
 adb exec-out "dd if=/tmp/vb.img of=/dev/block/by-name/vendor_boot_a bs=1048576 conv=fsync; sync"
 adb exec-out "dd if=/dev/block/by-name/vendor_boot_a bs=4096 count=6835 2>/dev/null | md5sum"
@@ -64,16 +63,21 @@ adb reboot
 
 ## BROM recovery
 
-`tools/brom_recovery.ps1` handles the `1782:4D00` download mode. It is the escape
-hatch if a bad `vendor_boot` makes the device unbootable: enter BROM with the
-button combo, then flash the stock/unpacked `vendor_boot_a` image.
+`tools/brom_recovery.ps1` handles the `1782:4D00` download mode. It is the
+escape hatch if a bad `vendor_boot` makes the device unbootable: enter BROM
+with the button combo, then flash the stock `vendor_boot_a` image you backed
+up before flashing TWRP.
 
-Known-good fallbacks:
+Known-good images:
 
-| Image | md5 | Notes |
+| Image | Where | md5 |
 |---|---|---|
-| `vendor_boot_t3u_verified.img` | `56134477a8d85f8d3023260a51ed32c0` | current verified TWRP |
-| `vendor_boot_t3v_untested.img` | `bd90dcb6e52409b4af8516ff76680768` | CE unlock attempt, unflashed |
-| `vendor_boot_t3s_data.img` | `3403612b70f4d71698d4273a61ef7cee` | older decrypt image |
-| `vendor_boot_twrp10b_dualbot.img` | `41741F8BB6BEE8949270442B8D4290AD` | early TWRP |
-| stock `vendor_boot_a.img` | `31EF39482302A87E9D9802619F5717BE` | 104,857,600 B, keep safe |
+| `vendor_boot_t3u_verified.img` | `images/`, release | `56134477a8d85f8d3023260a51ed32c0` |
+| `vendor_boot_t3v_untested.img` | `images/` only | `bd90dcb6e52409b4af8516ff76680768` |
+| stock `vendor_boot_a.img` | your own backup | `31EF39482302A87E9D9802619F5717BE` |
+
+`vendor_boot_t3v_untested.img` is the CE unlock experiment. It was built and
+never flashed, so treat it as a test image, not a fallback.
+
+The stock image is 104,857,600 B. It is not in this repository: dump it before
+the first flash and keep a copy off the tablet.
