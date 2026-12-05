@@ -1,6 +1,6 @@
 23fb2a3296cb1de4c274d50ba70ef230  dtb.bin
 fbe5ee289dddfc4f0f8155a6429f2239  misc_recovery.img
-19651f115b2f9f188ce98e4bea4150ba  recovery-t3v.bin
+19651f115b2f9f188ce98e4bea4150ba  recovery_t3v.bin
 c4beba48d0f83b5637a4142533a0a07b  twrp_ramdisk_t3q.gz
-56134477a8d85f8d3023260a51ed32c0  vendor_boot-t3u-verified.img
-bd90dcb6e52409b4af8516ff76680768  vendor_boot-t3v-untested.img
+56134477a8d85f8d3023260a51ed32c0  vendor_boot_t3u_verified.img
+bd90dcb6e52409b4af8516ff76680768  vendor_boot_t3v_untested.img

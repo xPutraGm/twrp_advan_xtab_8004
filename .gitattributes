@@ -1,0 +1,11 @@
+# Normalise text, keep binaries intact.
+* text=auto eol=lf
+
+*.img binary
+*.gz binary
+*.bin binary
+*.png binary
+*.ko binary
+*.so binary
+
+*.ps1 text eol=crlf

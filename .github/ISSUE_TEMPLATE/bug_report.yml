@@ -1,0 +1,59 @@
+name: Bug report
+description: Something does not work in TWRP on the ADVAN XTAB 8004
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please attach `recovery.log` and `/tmp/t3r_dbg.log` if the problem
+        happens inside TWRP. Most decrypt issues cannot be diagnosed without
+        them.
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: Output of `adb shell getprop ro.twrp.version`, plus the release tag if you used one.
+      placeholder: 3.7.1_12-poett / v3.7.1_12-poett
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device variant
+      description: Model and storage/RAM variant, if you know it.
+      placeholder: ADVAN XTAB 8004
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. cold boot into TWRP
+        2. open Install
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste the last ~50 lines of recovery.log and the whole /tmp/t3r_dbg.log.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I cold booted before reproducing (re-entering recovery without a reboot leaves dm-6 in the kernel).
+          required: true
+        - label: I searched the existing issues.
+          required: true

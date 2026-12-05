@@ -88,7 +88,7 @@ A full Soong glob regeneration can take 13+ minutes and is memory hungry.
 
 ## 5. Repack into vendor_boot
 
-`tools/mk_t3v.py` takes the ramdisk, swaps `system/bin/recovery` with the
+`tools/mk_vendor_boot.py` takes the ramdisk, swaps `system/bin/recovery` with the
 fresh binary, and calls `mkbootimg` with the parameters this device needs:
 
 - header v4, page size 4096
@@ -97,7 +97,7 @@ fresh binary, and calls `mkbootimg` with the parameters this device needs:
 - `--tags_offset 0x00000100 --dtb_offset 0x1f00000`
 
 ```
-python3 tools/mk_t3v.py
+python3 tools/mk_vendor_boot.py
 ```
 
 Produces `vendor_boot_t3v.img` (~27 MB). Adjust the paths at the top of the

@@ -3,7 +3,6 @@
 **Do not use WSL for the SPRD USB port.** All flashing is done from native
 Windows with `adb` / `fastboot` / `spd_dump.exe`.
 
-Device serial used during development: `MQ822S02605S004324`.
 
 ## Partitions and dual boot
 
@@ -31,10 +30,10 @@ startup, so the next reboot returns to Android.
 
 ## Verified flash procedure
 
-`tools/flash_safe.ps1`:
+`tools/flash.ps1`:
 
 ```
-powershell -ExecutionPolicy Bypass -File flash_safe.ps1 -Img D:\unisoc\vendor_boot_t3u.img
+powershell -ExecutionPolicy Bypass -File flash.ps1 -Img D:\unisoc\vendor_boot_t3u.img
 ```
 
 It will:
@@ -65,7 +64,7 @@ adb reboot
 
 ## BROM recovery
 
-`tools/brom_now.ps1` handles the `1782:4D00` download mode. It is the escape
+`tools/brom_recovery.ps1` handles the `1782:4D00` download mode. It is the escape
 hatch if a bad `vendor_boot` makes the device unbootable: enter BROM with the
 button combo, then flash the stock/unpacked `vendor_boot_a` image.
 
@@ -73,8 +72,8 @@ Known-good fallbacks:
 
 | Image | md5 | Notes |
 |---|---|---|
-| `vendor_boot-t3u-verified.img` | `56134477a8d85f8d3023260a51ed32c0` | current verified TWRP |
-| `vendor_boot-t3v-untested.img` | `bd90dcb6e52409b4af8516ff76680768` | CE unlock attempt, unflashed |
+| `vendor_boot_t3u_verified.img` | `56134477a8d85f8d3023260a51ed32c0` | current verified TWRP |
+| `vendor_boot_t3v_untested.img` | `bd90dcb6e52409b4af8516ff76680768` | CE unlock attempt, unflashed |
 | `vendor_boot_t3s_data.img` | `3403612b70f4d71698d4273a61ef7cee` | older decrypt image |
 | `vendor_boot_twrp10b_dualbot.img` | `41741F8BB6BEE8949270442B8D4290AD` | early TWRP |
 | stock `vendor_boot_a.img` | `31EF39482302A87E9D9802619F5717BE` | 104,857,600 B, keep safe |

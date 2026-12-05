@@ -1,0 +1,32 @@
+id	entity	attr	value	status	valid_from	recorded_at	evidence	conf
+f001	device:ums312_2h10	partition.userdata	mmcblk0p69	active	2025-03-05	2026-12-05	ls /dev/block/by-name	1.0
+f002	device:ums312_2h10	partition.super	mmcblk0p46	active	2025-03-05	2026-12-05	ls /dev/block/by-name	1.0
+f003	device:ums312_2h10	partition.metadata	mmcblk0p51	active	2025-03-05	2026-12-05	ls /dev/block/by-name	1.0
+f004	device:ums312_2h10	soc	Unisoc T310 (ums312_2h10)	active	2025-03-05	2026-12-05	getprop ro.board.platform	1.0
+f005	device:ums312_2h10	android	13 / SDK 33	active	2025-03-05	2026-12-05	getprop ro.build.version.release	1.0
+f006	image:t3u	md5	56134477a8d85f8d3023260a51ed32c0	active	2026-12-05	2026-12-05	readback dd of vendor_boot_a	1.0
+f007	image:t3u	state	verified	active	2026-12-05	2026-12-05	cold boot; /data dm-6 rw; /sdcard bound; TZ WIB-7; Android boots after	1.0
+f008	image:t3v	md5	bd90dcb6e52409b4af8516ff76680768	active	2026-12-05	2026-12-05	mk_t3v.py output	1.0
+f009	image:t3v	state	built_unflashed	active	2026-12-05	2026-12-05	mka recovery rc=0, never flashed	1.0
+f010	image:t3t	state	superseded	superseded	2026-12-05	2026-12-05	replaced by t3u	1.0
+f011	image:twrp10b	md5	41741F8BB6BEE8949270442B8D4290AD	active	2026-12-05	2026-12-05	good/vendor_boot_twrp10b_dualbot.img	1.0
+f012	image:stock_vendor_boot	md5	31EF39482302A87E9D9802619F5717BE	active	2025-03-05	2026-12-05	backup, 104857600 B	1.0
+f013	image:t3s_data	md5	3403612b70f4d71698d4273a61ef7cee	active	2026-12-05	2026-12-05	good/vendor_boot_t3s_data.img	1.0
+f014	issue:ce-unlock	state	open	active	2026-12-05	2026-12-05	/sdcard write fails ENOKEY; dirs show ciphertext names	1.0
+f015	issue:ce-unlock	next	flash t3v, read /tmp/t3r_dbg.log for "v4: ce unlock"	active	2026-12-05	2026-12-05	docs/KNOWN-ISSUES.md	1.0
+f016	issue:mtp	state	disabled_by_config	active	2026-12-05	2026-12-05	TW_EXCLUDE_MTP := true	1.0
+f017	issue:cpu-temp	state	unavailable	active	2026-12-05	2026-12-05	every thermal_zone temp returns EINVAL	1.0
+f018	issue:exfat-fuse	state	suspect_large_writes	active	2026-12-05	2026-12-05	28 MB push truncated at 19.8 MB, USB drop	0.7
+f019	rule:flashing	transport	native Windows only (spd_dump, fastboot)	active	2026-12-05	2026-12-05	SPRD port over WSL drops the link	1.0
+f020	rule:flashing	stage	/tmp (tmpfs) or /cache	active	2026-12-05	2026-12-05	/sdcard locked by CE; /external_sd FUSE suspect	1.0
+f021	rule:build	lunch	twrp_ums312_2h10-eng	active	2026-12-05	2026-12-05	tools/build_t3v.sh	1.0
+f022	rule:build	command	mka recovery	active	2026-12-05	2026-12-05	tools/build_t3v.sh	1.0
+f023	rule:boot	recovery_selection	BCB boot-recovery in misc; TWRP clears it	active	2026-12-05	2026-12-05	verified in both directions	1.0
+f024	rule:boot	download_mode	hold Vol Up + Vol Down, plug USB (BROM 1782:4D00)	active	2026-12-05	2026-12-05	observed	1.0
+f025	state:data	mount	/dev/block/dm-6 on /data, f2fs rw	active	2026-12-05	2026-12-05	mount output	1.0
+f026	state:data	crypto	ro.crypto.state=encrypted, ro.crypto.type=file	active	2026-12-05	2026-12-05	getprop	1.0
+f027	state:twrp	version	3.7.1_12-poett	active	2026-12-05	2026-12-05	getprop ro.twrp.version	1.0
+f028	state:timezone	persist.sys.timezone	WIB-7	active	2026-12-05	2026-12-05	date output shows WIB	1.0
+f029	deadend:mount_via_fs_mgr	state	hangs	active	2026-12-05	2026-12-05	fs_mgr/fsck never returns; bypassed with direct mount	1.0
+f030	deadend:decrypt_user	state	SIGABRT	active	2026-12-05	2026-12-05	"Decrypt process ended with signal: 6"	1.0
+f031	repo:twrp_advan_xtab_8004	url	https://github.com/xPutraGm/twrp_advan_xtab_8004	active	2026-12-06	2026-12-06	git remote	1.0
